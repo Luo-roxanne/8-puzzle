@@ -253,12 +253,13 @@ def bastar(start, n, h_func, node_limit=1_000_000):
 # ════════════════════════════════════════════
 def plot_results(results, n):
     try:
+        import warnings
+        warnings.filterwarnings('ignore', category=UserWarning, module='matplotlib')
         import matplotlib
-        matplotlib.rcParams['font.family'] = ['Microsoft JhengHei', 'Noto Sans CJK TC',
-                                               'Arial Unicode MS', 'DejaVu Sans']
+        matplotlib.rcParams['font.family'] = 'DejaVu Sans'
         import matplotlib.pyplot as plt
     except ImportError:
-        print("\n⚠  找不到 matplotlib，請執行：pip install matplotlib")
+        print("\n⚠  matplotlib not found. Run: pip install matplotlib")
         return
 
     labels = [r['algo'] for r in results]
@@ -267,29 +268,29 @@ def plot_results(results, n):
     colors = ['#2F5496', '#1F7A4E', '#C00000', '#7030A0']
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    fig.suptitle(f'{n}×{n} Puzzle — 四種演算法比較（使用線性衝突啟發函數）',
-                 fontsize=14, fontweight='bold')
+    fig.suptitle(f'{n}x{n} Puzzle — Algorithm Comparison (Linear Conflict Heuristic)',
+                 fontsize=13, fontweight='bold')
 
-    # 左：展開節點數
+    # Left: nodes expanded
     ax = axes[0]
     bars = ax.bar(labels, nodes, color=colors, edgecolor='white', linewidth=1.2)
-    ax.set_title('展開節點數（越少越好）', fontsize=12)
-    ax.set_ylabel('節點數')
+    ax.set_title('Nodes Expanded (fewer = better)', fontsize=12)
+    ax.set_ylabel('Nodes')
     ax.set_yscale('symlog', linthresh=10)
     for bar, val in zip(bars, nodes):
-        label = f'{val:,}' if val is not None else 'N/A'
-        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() * 1.05,
+        label = f'{val:,}' if val else 'N/A'
+        ax.text(bar.get_x() + bar.get_width()/2, max(bar.get_height() * 1.05, 1),
                 label, ha='center', va='bottom', fontsize=9, fontweight='bold')
     ax.grid(axis='y', alpha=0.3)
     ax.spines[['top','right']].set_visible(False)
 
-    # 右：執行時間
+    # Right: time
     ax = axes[1]
     bars = ax.bar(labels, times, color=colors, edgecolor='white', linewidth=1.2)
-    ax.set_title('執行時間（越短越好）', fontsize=12)
-    ax.set_ylabel('時間（秒）')
+    ax.set_title('Execution Time (less = better)', fontsize=12)
+    ax.set_ylabel('Time (seconds)')
     for bar, val in zip(bars, times):
-        label = f'{val:.4f}s' if val is not None else 'N/A'
+        label = f'{val:.4f}s' if val else 'N/A'
         ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() * 1.05,
                 label, ha='center', va='bottom', fontsize=9, fontweight='bold')
     ax.grid(axis='y', alpha=0.3)
@@ -323,13 +324,18 @@ def main():
     print(f"例如 {'1 2 3 4 5 6 7 8 0' if n==3 else '1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 0'}")
 
     # 2. 輸入盤面
+    print("（輸入 r 可隨時重新輸入盤面）")
     nums = []
     while len(nums) < total:
         try:
-            line = input(f"  → 已輸入 {len(nums)}/{total}，繼續輸入：").split()
-            nums.extend(int(x) for x in line)
+            line = input(f"  → 已輸入 {len(nums)}/{total}，繼續輸入：").strip()
+            if line.lower() == 'r':
+                print("↩  重新輸入盤面")
+                nums = []
+                continue
+            nums.extend(int(x) for x in line.split())
         except ValueError:
-            print("❌ 請只輸入數字")
+            print("❌ 請只輸入數字（或輸入 r 重新輸入）")
     nums = nums[:total]
 
     expected = set(range(total))
@@ -410,4 +416,10 @@ def main():
     plot_results(results, n)
 
 if __name__ == '__main__':
-    main()
+    while True:
+        main()
+        again = input("\n🔄 要再測試一個盤面嗎？（y/n）：").strip().lower()
+        if again != 'y':
+            print("程式結束。")
+            break
+        print("\n" + "=" * 55)

@@ -366,45 +366,57 @@ def main():
     h_func = linear_conflict
     results = []
 
-    print("\n" + "─" * 55)
-    print(f"{'演算法':<10} {'展開節點數':>14} {'最優步數':>8} {'時間(秒)':>10}")
-    print("─" * 55)
+    BFS_LIMIT  = 500_000     if n == 3 else  2_000_000
+    AS_LIMIT   = 1_000_000   if n == 3 else 10_000_000
+    ida_limit  = 30.0        if n == 3 else 300.0
+
+    if n == 4:
+        print("\n⏳ 4×4 盤面較複雜，各演算法可能需要數秒至數分鐘，請耐心等候...")
+        print(f"   BFS 上限 {BFS_LIMIT//10000:.0f} 萬節點；A*/BA* 上限 {AS_LIMIT//10000:.0f} 萬節點；IDA* 上限 {int(ida_limit)} 秒")
+
+    def step_label(steps, nodes, limit):
+        if steps is not None:
+            return f"{steps} 步"
+        else:
+            return f">{limit:,} 節點未完成"
+
+    print("\n" + "─" * 62)
+    print(f"{'演算法':<10} {'展開節點數':>14} {'步數':>18} {'時間(秒)':>10}")
+    print("─" * 62)
 
     # BFS
     t0 = time.perf_counter()
-    bfs_nodes, bfs_steps = bfs(start, n)
+    bfs_nodes, bfs_steps = bfs(start, n, node_limit=BFS_LIMIT)
     bfs_time = time.perf_counter() - t0
-    bfs_label = f"{bfs_steps}" if bfs_steps is not None else "未找到"
-    print(f"{'BFS':<10} {bfs_nodes:>14,} {bfs_label:>8} {bfs_time:>10.4f}")
+    print(f"{'BFS':<10} {bfs_nodes:>14,} {step_label(bfs_steps, bfs_nodes, BFS_LIMIT):>18} {bfs_time:>10.4f}")
     results.append({'algo':'BFS', 'nodes':bfs_nodes, 'steps':bfs_steps, 'time':bfs_time})
 
     # A*
     t0 = time.perf_counter()
-    as_nodes, as_steps = astar(start, n, h_func)
+    as_nodes, as_steps = astar(start, n, h_func, node_limit=AS_LIMIT)
     as_time = time.perf_counter() - t0
-    as_label = f"{as_steps}" if as_steps is not None else "未找到"
-    print(f"{'A*':<10} {as_nodes:>14,} {as_label:>8} {as_time:>10.4f}")
+    print(f"{'A*':<10} {as_nodes:>14,} {step_label(as_steps, as_nodes, AS_LIMIT):>18} {as_time:>10.4f}")
     results.append({'algo':'A*', 'nodes':as_nodes, 'steps':as_steps, 'time':as_time})
 
     # BA*
     t0 = time.perf_counter()
-    ba_nodes, ba_steps = bastar(start, n, h_func)
+    ba_nodes, ba_steps = bastar(start, n, h_func, node_limit=AS_LIMIT)
     ba_time = time.perf_counter() - t0
-    ba_label = f"{ba_steps}" if ba_steps is not None else "未找到"
-    print(f"{'BA*':<10} {ba_nodes:>14,} {ba_label:>8} {ba_time:>10.4f}")
+    print(f"{'BA*':<10} {ba_nodes:>14,} {step_label(ba_steps, ba_nodes, AS_LIMIT):>18} {ba_time:>10.4f}")
     results.append({'algo':'BA*', 'nodes':ba_nodes, 'steps':ba_steps, 'time':ba_time})
 
     # IDA*
     t0 = time.perf_counter()
-    ida_nodes, ida_steps = idastar(start, n, h_func)
+    ida_nodes, ida_steps = idastar(start, n, h_func, time_limit=ida_limit)
     ida_time = time.perf_counter() - t0
-    ida_label = f"{ida_steps}" if ida_steps is not None else "超時/未找到"
-    print(f"{'IDA*':<10} {ida_nodes:>14,} {ida_label:>8} {ida_time:>10.4f}")
+    ida_slabel = f"{ida_steps} 步" if ida_steps is not None else f"逾時(>{int(ida_limit)}秒)"
+    print(f"{'IDA*':<10} {ida_nodes:>14,} {ida_slabel:>18} {ida_time:>10.4f}")
     results.append({'algo':'IDA*', 'nodes':ida_nodes, 'steps':ida_steps, 'time':ida_time})
 
-    print("─" * 55)
-    print("※ BFS 節點上限 500,000；A*/BA* 上限 1,000,000；IDA* 超時 30 秒")
+    print("─" * 62)
+    print(f"※ BFS 節點上限 {BFS_LIMIT:,}；A*/BA* 上限 {AS_LIMIT:,}；IDA* 逾時 {int(ida_limit)} 秒")
     print("※ 啟發函數：線性衝突（曼哈頓距離 + 行列衝突懲罰）")
+    print("※ 有上限的結果代表「已展開該數量節點但尚未找到解」")
 
     # 畫圖
     for r in results:
